@@ -157,15 +157,14 @@ fn announce(cfg: &Config, manager: Option<&Manager>, logger: &Logger) {
     );
 }
 
-/// Keeps the metric of one --hostpath up to date. It is 0 until a scan has succeeded.
-async fn scan(cancel: CancellationToken, hostpath: Hostpath, metrics: Metrics, logger: Logger) {
+/// Keeps the metric of one --hostpath up to date. There is none until a scan has succeeded.
+pub async fn scan(cancel: CancellationToken, hostpath: Hostpath, metrics: Metrics, logger: Logger) {
     let Hostpath {
         name,
         path,
         interval,
     } = hostpath;
     let set = |bytes| metrics.set(&[&name, &path, "", "", ""], bytes);
-    set(0);
     scanner::run(cancel, &name, Path::new(&path), interval, &logger, set).await;
 }
 

@@ -11,7 +11,8 @@ Implemented. Single-binary Prometheus exporter in Rust (a rewrite of the Go vers
 Flags, error texts, log lines and metrics are those of the Go version; `tests/golden` has its output. Change a golden
 file only together with a deliberate change of that output. Deliberate differences: `/metrics` is only the plain text
 format and writes large numbers without an exponent, `--help` exits with 0, a port that cannot be opened ends the process
-with code 1, `--metrics_path` must start with `/`, and stopping interrupts a running scan.
+with code 1, `--metrics_path` must start with `/`, stopping interrupts a running scan, and a `--hostpath` has no series
+(instead of `0`) until its first successful scan.
 
 ## Architecture
 

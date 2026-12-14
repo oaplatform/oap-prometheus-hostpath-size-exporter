@@ -12,8 +12,8 @@ followed. The result is cached in a Prometheus gauge and served over HTTP —
 a scrape of `/metrics` never triggers a filesystem walk itself, it just reads
 the last computed value.
 
-With `--hostpath`, a directory's metric is `0` until its first successful scan
-completes; in auto mode it only appears after that scan. If a scan fails (path not mounted yet, permission
+A directory's metric only appears in `/metrics` output after its first
+successful scan completes. If a scan fails (path not mounted yet, permission
 denied, etc.), the error is logged and the gauge is left at its last known
 value rather than being reset to zero or removed — a transient error won't
 show up as a misleading dip.

@@ -7,13 +7,15 @@ use std::process::Command;
 use std::time::Duration;
 
 use axum::body::Body;
-use common::{Buffer, golden_text};
+use common::{Buffer, golden_text, wait_for, write_file};
+use hostpath_size_exporter::config::Hostpath;
 use hostpath_size_exporter::log::{Level, Logger};
 use hostpath_size_exporter::metrics::Metrics;
-use hostpath_size_exporter::service::router;
+use hostpath_size_exporter::service::{router, scan};
 use hostpath_size_exporter::{debug, error, info};
 use http::{Request, StatusCode};
 use http_body_util::BodyExt;
+use tokio_util::sync::CancellationToken;
 use tower::ServiceExt;
 
 /// The metrics are those of the Go version, which only writes large numbers as 1.5e+09.
@@ -115,6 +117,33 @@ async fn http() {
     assert_eq!(get("/", "/anything").await.0, StatusCode::OK);
     // Not a pattern for the router.
     assert_eq!(get("/{x}", "/a").await.0, StatusCode::NOT_FOUND);
+}
+
+/// A directory that was never scanned has no series, rather than a misleading 0.
+#[tokio::test]
+async fn no_series_before_the_first_successful_scan() {
+    let dir = tempfile::tempdir().unwrap();
+    let path = dir.path().join("data");
+    let hostpath = Hostpath {
+        name: "app".into(),
+        path: path.to_str().unwrap().into(),
+        interval: Duration::from_millis(20),
+    };
+    let (cancel, metrics, log) = (
+        CancellationToken::new(),
+        Metrics::default(),
+        Buffer::default(),
+    );
+    let logger = Logger::new(log.clone(), Level::Info);
+    let task = tokio::spawn(scan(cancel.clone(), hostpath, metrics.clone(), logger));
+    wait_for("the failed scan", || log.text().contains("scan failed")).await;
+    assert_eq!(metrics.text(), "");
+
+    // An empty directory is 0.
+    write_file(dir.path(), "data", "a.bin", 0);
+    wait_for("the first result", || metrics.text().contains("} 0\n")).await;
+    cancel.cancel();
+    task.await.unwrap();
 }
 
 fn exporter() -> Command {
