@@ -1,0 +1,7 @@
+# HELP hostpath_usage_bytes Apparent size in bytes (sum of regular file sizes) of the hostpath directory.
+# TYPE hostpath_usage_bytes gauge
+hostpath_usage_bytes{name="app",namespace="",path="/d/app",pod="",volume=""} 35
+hostpath_usage_bytes{name="big",namespace="",path="/d/big",pod="",volume=""} 1.5e+09
+hostpath_usage_bytes{name="empty",namespace="",path="/d/empty",pod="",volume=""} 0
+hostpath_usage_bytes{name="none",namespace="",path="/d/none",pod="",volume=""} 0
+hostpath_usage_bytes{name="rl",namespace="",path="/d/rootlink",pod="",volume=""} 0

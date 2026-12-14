@@ -1,0 +1,159 @@
+[
+  {
+    "args": [
+      "--hostpath",
+      "app:/data/app"
+    ],
+    "error": "invalid value \"app:/data/app\" for flag -hostpath: invalid --hostpath \"app:/data/app\": want format name:path:interval"
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app:/data/app:soon"
+    ],
+    "error": "invalid value \"app:/data/app:soon\" for flag -hostpath: invalid --hostpath \"app:/data/app:soon\": bad interval \"soon\": time: invalid duration \"soon\""
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app:data/app:30s"
+    ],
+    "error": "invalid value \"app:data/app:30s\" for flag -hostpath: invalid --hostpath \"app:data/app:30s\": path must be POSIX-style absolute (start with /)"
+  },
+  {
+    "args": [
+      "--hostpath",
+      ":/data/app:30s"
+    ],
+    "error": "invalid value \":/data/app:30s\" for flag -hostpath: invalid --hostpath \":/data/app:30s\": name must not be empty"
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app::30s"
+    ],
+    "error": "invalid value \"app::30s\" for flag -hostpath: invalid --hostpath \"app::30s\": path must not be empty"
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app:/data/app:0s"
+    ],
+    "error": "invalid value \"app:/data/app:0s\" for flag -hostpath: invalid --hostpath \"app:/data/app:0s\": interval must be positive"
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app:/data/app:-5s"
+    ],
+    "error": "invalid value \"app:/data/app:-5s\" for flag -hostpath: invalid --hostpath \"app:/data/app:-5s\": interval must be positive"
+  },
+  {
+    "args": [
+      "--hostpath",
+      "app:/data/app:5"
+    ],
+    "error": "invalid value \"app:/data/app:5\" for flag -hostpath: invalid --hostpath \"app:/data/app:5\": bad interval \"5\": time: missing unit in duration \"5\""
+  },
+  {
+    "args": [
+      "--hostpath",
+      "a:/a:30s",
+      "--hostpath",
+      "a:/b:30s"
+    ],
+    "error": "duplicate --hostpath name \"a\""
+  },
+  {
+    "args": [
+      "--metrics_path="
+    ],
+    "error": "--metrics_path must not be empty"
+  },
+  {
+    "args": [
+      "--metrics_port",
+      "70000"
+    ],
+    "error": "--metrics_port must be between 1 and 65535, got 70000"
+  },
+  {
+    "args": [
+      "--metrics_port=0"
+    ],
+    "error": "--metrics_port must be between 1 and 65535, got 0"
+  },
+  {
+    "args": [
+      "--metrics_port",
+      "x"
+    ],
+    "error": "invalid value \"x\" for flag -metrics_port: parse error"
+  },
+  {
+    "args": [
+      "--nope"
+    ],
+    "error": "flag provided but not defined: -nope"
+  },
+  {
+    "args": [
+      "--hostpath"
+    ],
+    "error": "flag needs an argument: -hostpath"
+  },
+  {
+    "args": [
+      "--auto",
+      "--hostpath",
+      "app:/data/app:30s"
+    ],
+    "error": "--auto and --hostpath are mutually exclusive"
+  },
+  {
+    "args": [
+      "--auto",
+      "--auto_interval",
+      "0s"
+    ],
+    "error": "--auto_interval must be positive, got 0s"
+  },
+  {
+    "args": [
+      "--auto",
+      "--auto_refresh",
+      "-1s"
+    ],
+    "error": "--auto_refresh must be positive, got -1s"
+  },
+  {
+    "args": [
+      "--auto",
+      "--auto_interval",
+      "x"
+    ],
+    "error": "invalid value \"x\" for flag -auto_interval: parse error"
+  },
+  {
+    "args": [
+      "--auto",
+      "--host_root",
+      "host"
+    ],
+    "error": "--host_root must be POSIX-style absolute (start with /), got \"host\""
+  },
+  {
+    "args": [
+      "--auto",
+      "--auto_exclude",
+      "var/log"
+    ],
+    "error": "--auto_exclude must be POSIX-style absolute (start with /), got \"var/log\""
+  },
+  {
+    "args": [
+      "--auto=maybe"
+    ],
+    "error": "invalid boolean value \"maybe\" for -auto: parse error"
+  }
+]

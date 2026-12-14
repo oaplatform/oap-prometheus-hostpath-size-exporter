@@ -5,15 +5,15 @@ directories (and, in auto mode, local PersistentVolumes), for use in Kubernetes.
 
 ## How it works
 
-For each configured `--hostpath`, a background goroutine walks the directory
+For each configured `--hostpath`, a background task walks the directory
 tree on its own refresh interval and sums the apparent size (regular file
-sizes, via `filepath.WalkDir`) of everything under it. Symlinks are not
+sizes) of everything under it. Symlinks are not
 followed. The result is cached in a Prometheus gauge and served over HTTP —
 a scrape of `/metrics` never triggers a filesystem walk itself, it just reads
 the last computed value.
 
-A directory's metric only appears in `/metrics` output after its first
-successful scan completes. If a scan fails (path not mounted yet, permission
+With `--hostpath`, a directory's metric is `0` until its first successful scan
+completes; in auto mode it only appears after that scan. If a scan fails (path not mounted yet, permission
 denied, etc.), the error is logged and the gauge is left at its last known
 value rather than being reset to zero or removed — a transient error won't
 show up as a misleading dip.
@@ -22,9 +22,9 @@ show up as a misleading dip.
 
 | Flag | Required | Default | Description |
 |---|---|---|---|
-| `--hostpath` | yes, unless `--auto` (repeatable) | — | `name:path:interval` — pass once per directory to monitor, e.g. `--hostpath app:/data/app:30s`. `path` must be POSIX-style absolute (leading `/`) and must not contain a colon. `interval` is a Go duration (`30s`, `5m`, `1h`). |
-| `--metrics_path` | no | `/metrics` | HTTP path to serve metrics on. |
-| `--metrics_port` | no | `9090` | TCP port to serve metrics on. |
+| `--hostpath` | yes, unless `--auto` (repeatable) | — | `name:path:interval` — pass once per directory to monitor, e.g. `--hostpath app:/data/app:30s`. `path` must be POSIX-style absolute (leading `/`) and must not contain a colon. `interval` is a duration such as `30s`, `5m`, `1h` or `1h30m`. |
+| `--metrics_path` | no | `/metrics` | HTTP path to serve metrics on. Must start with `/`. |
+| `--metrics_port` | no | `9090` | TCP port to serve metrics on. If it cannot be opened, the exporter exits with code 1. |
 | `--loglevel` | no | `info` | One of `debug`, `info`, `warn`, `error`. Unknown values fall back to `info` with a warning. |
 | `--auto` | no | `false` | Auto-discover hostPath volumes and local PersistentVolumes of pods on this node (see [Auto mode](#auto-mode)). Must run as a DaemonSet pod. Mutually exclusive with `--hostpath`. |
 | `--host_root` | no | `/host` | Auto mode: where the host's `/` is mounted inside the container. A discovered path `/x` (hostPath or local PV) is scanned at `<host_root>/x`. |
@@ -35,6 +35,8 @@ show up as a misleading dip.
 Multiple `--hostpath` flags are combined; each may have a different refresh
 interval. Duplicate `name` values across `--hostpath` entries are rejected at
 startup.
+
+`--help` prints all flags. Invalid flags end the exporter with code 2.
 
 ## Metric
 
@@ -77,8 +79,12 @@ hostpath-size-exporter \
 Build:
 
 ```sh
-docker build -t hostpath-size-exporter .
+docker build --build-arg VERSION=<tag> -t hostpath-size-exporter:<tag> .
 ```
+
+The build also runs `cargo fmt`, clippy and all tests, and reports them to
+TeamCity (`ci/build.sh`). `--build-arg TARGET_CPU=x86-64-v3` builds for Haswell
+and newer CPUs.
 
 Run, mounting a host directory read-only:
 
@@ -89,8 +95,9 @@ docker run --rm -p 9090:9090 \
   --hostpath app:/data:60s
 ```
 
-The image runs as a non-root user and never writes to mounted paths, so
-`:ro` mounts are sufficient and recommended.
+The image runs as root, because auto mode has to read the directories of other
+pods. It never writes to mounted paths, so `:ro` mounts are sufficient and
+recommended.
 
 ## Kubernetes example
 
@@ -167,7 +174,7 @@ itself instead of taking `--hostpath` flags:
      `BlockDevice`;
    - `--auto_exclude` paths;
    - pod volumes excluded by [annotation](#annotations).
-3. Each distinct host path gets one scanner goroutine, which walks
+3. Each distinct host path gets one scanner task, which walks
    `<host_root>/<path>` every `--auto_interval` (or the annotated interval).
    When the last pod using a path goes away, scanning stops and the path's
    series are removed. When one of several pods goes away, only that pod's
@@ -185,8 +192,8 @@ Optional annotations on a **Pod** or a **PersistentVolume** tune auto mode:
 
 | Annotation | Value | Effect |
 |---|---|---|
-| `oap/host-path-interval` | Go duration, `> 0` (`30s`, `5m`) | Scan interval for the paths of this pod / PV, instead of `--auto_interval`. |
-| `oap/host-path-refresh` | Go duration, `> 0` | Alias of `oap/host-path-interval`; ignored if that one is set and valid. |
+| `oap/host-path-interval` | Duration, `> 0` (`30s`, `5m`) | Scan interval for the paths of this pod / PV, instead of `--auto_interval`. |
+| `oap/host-path-refresh` | Duration, `> 0` | Alias of `oap/host-path-interval`; ignored if that one is set and valid. |
 | `oap/host-path-exclude` | `true` / `false` | `true`: don't scan or publish this pod's volumes, or any volume backed by this PV. |
 
 - A pod annotation applies to all of the pod's hostPath and local PV volumes.
@@ -315,7 +322,7 @@ access to the directories it scans; the image runs as root by default.
 
 ## Logging
 
-Structured logs are written to stderr via `log/slog`. `--loglevel` controls
+Structured logs (`key=value`) are written to stderr. `--loglevel` controls
 verbosity:
 
 - `debug` — logs the start of every scan cycle in addition to `info`.
@@ -330,8 +337,10 @@ verbosity:
 ## Development
 
 ```sh
-go build ./...
-go vet ./...
-gofmt -l .
-go test ./...
+cargo build
+cargo fmt
+cargo clippy --all-targets -- -D warnings
+cargo test
 ```
+
+The symlink tests are unix only; on Windows, `docker build .` runs them.

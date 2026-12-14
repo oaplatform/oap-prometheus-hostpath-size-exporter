@@ -1,0 +1,14 @@
+level=INFO msg="starting hostpath-size-exporter" hostpaths="app=/d/app(30s), big=/d/big(5m0s), empty=/d/empty(1h0m0s), rl=/d/rootlink(1h0m0s), none=/d/none(1h0m0s)" metrics_path=/metrics metrics_port=9090 loglevel=debug
+level=INFO msg="metrics server listening" addr=:9090 path=/metrics
+level=DEBUG msg="scan start" name=big path=/d/big
+level=DEBUG msg="scan start" name=empty path=/d/empty
+level=INFO msg="scan complete" name=big path=/d/big bytes=1500000000 files=1 duration=894.49µs
+level=DEBUG msg="scan start" name=rl path=/d/rootlink
+level=INFO msg="scan complete" name=rl path=/d/rootlink bytes=0 files=0 duration=5.991µs
+level=INFO msg="scan complete" name=empty path=/d/empty bytes=0 files=0 duration=267.324µs
+level=DEBUG msg="scan start" name=none path=/d/none
+level=DEBUG msg="scan start" name=app path=/d/app
+level=ERROR msg="scan failed" name=none path=/d/none error="lstat /d/none: no such file or directory"
+level=INFO msg="scan complete" name=app path=/d/app bytes=35 files=3 duration=21.125655ms
+level=INFO msg="received shutdown signal, shutting down"
+level=INFO msg="shutdown complete"
